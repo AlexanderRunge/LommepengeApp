@@ -14,6 +14,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.text.SimpleDateFormat;
 import java.util.List;
 import java.util.Locale;
+import android.util.TypedValue;
 
 public class BalanceActivity extends AppCompatActivity {
     private static final int ADD_TRANSACTION_REQUEST = 1;
@@ -192,11 +193,19 @@ public class BalanceActivity extends AppCompatActivity {
                             itemView.getContext().getColor(R.color.status_completed));
                 } else {
                     tvTransactionIcon.setText("-");
-                    tvTransactionIcon.setBackgroundColor(
-                            itemView.getContext().getColor(R.color.md_theme_light_error));
+
+                    // Get error color from theme instead of hardcoded
+                    TypedValue typedValue = new TypedValue();
+                    itemView.getContext().getTheme().resolveAttribute(
+                            com.google.android.material.R.attr.colorError,
+                            typedValue,
+                            true
+                    );
+                    int errorColor = typedValue.data;
+
+                    tvTransactionIcon.setBackgroundColor(errorColor);
                     tvTransactionAmount.setText("-" + transaction.getAmount() + " kr");
-                    tvTransactionAmount.setTextColor(
-                            itemView.getContext().getColor(R.color.md_theme_light_error));
+                    tvTransactionAmount.setTextColor(errorColor);
                 }
             }
         }

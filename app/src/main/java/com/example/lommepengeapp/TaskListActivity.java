@@ -10,6 +10,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import android.util.TypedValue;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,8 +96,19 @@ public class TaskListActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Update balance when returning to this activity
+
+        // Update balance display
         updateBalanceDisplay();
+
+        // Reload tasks into existing list
+        taskList.clear();
+        taskList.addAll(loadTasksFromStorage());
+
+        // Notify adapter of changes
+        adapter.notifyDataSetChanged();
+
+        // Update empty state
+        updateEmptyState();
     }
 
     @Override
@@ -125,19 +137,24 @@ public class TaskListActivity extends AppCompatActivity {
     }
 
     private void loadTasks() {
+        taskList = loadTasksFromStorage();
+    }
+
+    private List<Task> loadTasksFromStorage() {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         String json = prefs.getString(TASKS_KEY, null);
 
         if (json != null) {
             Gson gson = new Gson();
             Type type = new TypeToken<ArrayList<Task>>(){}.getType();
-            taskList = gson.fromJson(json, type);
+            List<Task> tasks = gson.fromJson(json, type);
 
-            if (taskList == null) {
-                taskList = new ArrayList<>();
+            if (tasks == null) {
+                return new ArrayList<>();
             }
+            return tasks;
         } else {
-            taskList = new ArrayList<>();
+            return new ArrayList<>();
         }
     }
 
@@ -208,7 +225,6 @@ public class TaskListActivity extends AppCompatActivity {
                 chipStatus.setText(task.getStatusName());
                 tvCreatedDate.setText("Created: " + dateFormat.format(task.getCreatedDate()));
 
-                // Set chip color based on status
                 int chipColor;
                 switch (task.getStatus()) {
                     case ACTIVE:
@@ -218,7 +234,13 @@ public class TaskListActivity extends AppCompatActivity {
                         chipColor = itemView.getContext().getColor(R.color.status_completed);
                         break;
                     default:
-                        chipColor = itemView.getContext().getColor(R.color.md_theme_light_secondary);
+                        TypedValue typedValue = new TypedValue();
+                        itemView.getContext().getTheme().resolveAttribute(
+                                com.google.android.material.R.attr.colorSecondary,
+                                typedValue,
+                                true
+                        );
+                        chipColor = typedValue.data;
                 }
                 chipStatus.setChipBackgroundColorResource(android.R.color.transparent);
                 chipStatus.setTextColor(chipColor);
